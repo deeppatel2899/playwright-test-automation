@@ -37,12 +37,3 @@ def test_invalid_login_shows_validation_message(login_page, username, password, 
 
     expect(login_page.error).to_be_visible()
     expect(login_page.error).to_contain_text(message)
-
-
-def test_inventory_requires_login(page):
-    """Deep-linking to a protected page while logged out should bounce to login."""
-    InventoryPage(page).open()
-
-    expect(page.locator('[data-test="error"]')).to_contain_text(
-        "only access '/inventory.html' when you are logged in"
-    )

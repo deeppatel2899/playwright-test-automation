@@ -1,4 +1,5 @@
 from pages.base_page import BasePage
+from pages.side_menu import SideMenu
 
 
 def slug(product_name: str) -> str:
@@ -23,12 +24,16 @@ class InventoryPage(BasePage):
         self.sort_select = page.locator('[data-test="product-sort-container"]')
         self.cart_badge = page.locator(".shopping_cart_badge")
         self.cart_link = page.locator(".shopping_cart_link")
+        self.menu = SideMenu(page)
 
     def add_to_cart(self, product_name: str):
         self.page.locator(f'[data-test="add-to-cart-{slug(product_name)}"]').click()
 
     def remove_from_cart(self, product_name: str):
-        self.page.locator(f'[data-test="remove-{slug(product_name)}"]').click()
+        self.remove_button(product_name).click()
+
+    def remove_button(self, product_name: str):
+        return self.page.locator(f'[data-test="remove-{slug(product_name)}"]')
 
     def sort_by(self, option: str):
         self.sort_select.select_option(option)
