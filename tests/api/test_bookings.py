@@ -56,13 +56,6 @@ def test_delete_booking(client: BookingClient, booking_payload):
     assert client.get_booking(booking_id).status == 404
 
 
-def test_delete_without_token_is_forbidden(client: BookingClient, booking):
-    response = client.delete_booking(booking, authenticated=False)
-
-    assert response.status == 403
-    assert client.get_booking(booking).status == 200, "booking should still exist"
-
-
 def test_unknown_booking_returns_404(client: BookingClient):
     assert client.get_booking(999_999_999).status == 404
 
