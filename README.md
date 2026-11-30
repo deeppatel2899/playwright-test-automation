@@ -21,6 +21,7 @@ It tests two public practice apps:
 | **Accessibility checks** | `tests/ui/test_accessibility.py` scans login, inventory, cart and checkout with axe-core (WCAG 2.1 A/AA). Known issues live in `a11y/baseline.json`, so the build fails only on a NEW serious or critical violation. |
 | **Visual regression** | `tests/ui/test_visual.py` compares login, inventory, product and cart screenshots with per-browser baselines in `visual/baselines/`. A light blur plus a per-pixel tolerance absorbs sub-pixel text rendering differences between machines, and a test proves the check still catches `problem_user`'s wrong product images. Failures save the actual and a red-highlighted diff image. |
 | **Session and state** | `tests/ui/test_session.py` checks that every logged-in page redirects to login when there is no session, that logout clears the session cookie and the back button cannot restore it, that the cart survives a reload and a re-login, and that Reset App State clears the stored cart. Assertions cover both the UI and the underlying cookie and localStorage. |
+| **Network interception** | `tests/ui/test_network.py` uses `page.route` to block every third-party request (fonts, error telemetry) and to make every product image return 404, and checks that a shopper can still log in and fill the cart. A `NetworkLog` in `network/` records first-party 4xx/5xx responses and failed requests through a full purchase, ignoring requests the browser cancels on navigation, so a broken asset fails the build even when the page looks fine. |
 | **Known-defect tracking** | Strict `xfail`s record real bugs, such as the API returning 500 instead of 400, 405 instead of 404 for a deleted booking, and Reset App State leaving stale "Remove" buttons. The suite flags each one if the bug is ever fixed. |
 | **Cross-browser** | CI runs the UI suite on Chromium and Firefox in parallel with `pytest-xdist`. |
 | **Debuggability** | Failed UI tests keep a Playwright trace and a screenshot. Every run publishes an HTML report. |
@@ -34,6 +35,7 @@ pages/            Page objects (login, inventory, cart, checkout) and the side m
 api/              Restful Booker API client
 a11y/             axe-core scanner and the accessibility baseline
 visual/           Screenshot comparison and per-browser baselines
+network/          Request recording and first-party checks for network tests
 reporting/        Allure labels, environment info and failure categories
 tests/ui/         Browser tests
 tests/api/        API tests
@@ -88,3 +90,4 @@ playwright show-trace test-results/<test-name>/trace.zip
 - [x] Allure reporting with failure categories (`reporting/`)
 - [x] Session and state tests: auth guards, logout, cart persistence, reset (`tests/ui/test_session.py`)
 - [x] Authorization tests: rejected writes must not change data (`tests/api/test_authorization.py`)
+- [x] Network interception: third-party outages, failed images, first-party request health (`tests/ui/test_network.py`)
