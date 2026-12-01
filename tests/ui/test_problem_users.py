@@ -31,7 +31,10 @@ def test_performance_glitch_is_slower_than_standard(page):
         login = LoginPage(page).open()
         start = time.monotonic()
         login.login(username, config.UI_PASSWORD)
+        # Stop the clock when products are on screen, not on the URL change: the
+        # site now sometimes navigates first and spends the delay rendering.
         expect(page).to_have_url(re.compile(r"/inventory\.html$"), timeout=LOGIN_BUDGET_SECONDS * 1000)
+        expect(InventoryPage(page).items.first).to_be_visible(timeout=LOGIN_BUDGET_SECONDS * 1000)
         return time.monotonic() - start
 
     standard = timed_login(config.STANDARD_USER)
