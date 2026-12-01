@@ -21,6 +21,7 @@ class InventoryPage(BasePage):
         self.items = page.locator(".inventory_item")
         self.item_names = page.locator(".inventory_item_name")
         self.item_prices = page.locator(".inventory_item_price")
+        self.item_descriptions = page.locator(".inventory_item_desc")
         self.sort_select = page.locator('[data-test="product-sort-container"]')
         self.cart_badge = page.locator(".shopping_cart_badge")
         self.cart_link = page.locator(".shopping_cart_link")
@@ -43,6 +44,22 @@ class InventoryPage(BasePage):
 
     def prices(self) -> list[float]:
         return [self.parse_price(t) for t in self.item_prices.all_inner_texts()]
+
+    def card(self, product_name: str):
+        """The listing tile for one product."""
+        return self.items.filter(has=self.page.get_by_text(product_name, exact=True))
+
+    def listing(self, product_name: str) -> dict:
+        """Name, description and price exactly as the products page shows them."""
+        card = self.card(product_name)
+        return {
+            "name": card.locator(".inventory_item_name").inner_text(),
+            "description": card.locator(".inventory_item_desc").inner_text(),
+            "price": self.parse_price(card.locator(".inventory_item_price").inner_text()),
+        }
+
+    def open_product(self, product_name: str):
+        self.card(product_name).locator(".inventory_item_name").click()
 
     def go_to_cart(self):
         self.cart_link.click()
