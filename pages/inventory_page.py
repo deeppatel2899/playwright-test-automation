@@ -28,7 +28,10 @@ class InventoryPage(BasePage):
         self.menu = SideMenu(page)
 
     def add_to_cart(self, product_name: str):
-        self.page.locator(f'[data-test="add-to-cart-{slug(product_name)}"]').click()
+        self.add_button(product_name).click()
+
+    def add_button(self, product_name: str):
+        return self.page.locator(f'[data-test="add-to-cart-{slug(product_name)}"]')
 
     def remove_from_cart(self, product_name: str):
         self.remove_button(product_name).click()
