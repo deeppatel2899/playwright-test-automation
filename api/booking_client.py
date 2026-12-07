@@ -47,17 +47,34 @@ class BookingClient:
     def list_bookings(self, **filters) -> APIResponse:
         return self.request.get("/booking", params=filters or None)
 
-    def get_booking(self, booking_id: int) -> APIResponse:
-        return self.request.get(f"/booking/{booking_id}")
+    def get_booking(self, booking_id: int, accept: str | None = None) -> APIResponse:
+        headers = {"Accept": accept} if accept else None
+        return self.request.get(f"/booking/{booking_id}", headers=headers)
 
-    def create_booking(self, booking: dict) -> APIResponse:
-        return self.request.post("/booking", data=booking)
+    def create_booking(self, booking: dict, accept: str | None = None) -> APIResponse:
+        headers = {"Accept": accept} if accept else None
+        return self.request.post("/booking", data=booking, headers=headers)
+
+    def create_booking_raw(
+        self, body: str, content_type: str, accept: str = "application/json"
+    ) -> APIResponse:
+        """POST a pre-encoded body (XML, plain text, ...) with explicit media types."""
+        return self.request.post(
+            "/booking", data=body, headers={"Content-Type": content_type, "Accept": accept}
+        )
+
+    def create_booking_form(self, fields: dict) -> APIResponse:
+        """POST as application/x-www-form-urlencoded; nested keys use `a[b]` notation."""
+        return self.request.post("/booking", form=fields)
 
     def update_booking(self, booking_id: int, booking: dict, auth: dict | None = None) -> APIResponse:
         return self.request.put(f"/booking/{booking_id}", data=booking, headers=self._auth_headers(auth))
 
     def partial_update_booking(self, booking_id: int, fields: dict, auth: dict | None = None) -> APIResponse:
         return self.request.patch(f"/booking/{booking_id}", data=fields, headers=self._auth_headers(auth))
+
+    def partial_update_booking_form(self, booking_id: int, fields: dict) -> APIResponse:
+        return self.request.patch(f"/booking/{booking_id}", form=fields, headers=self._auth_headers())
 
     def delete_booking(self, booking_id: int, auth: dict | None = None) -> APIResponse:
         return self.request.delete(f"/booking/{booking_id}", headers=self._auth_headers(auth))
