@@ -120,8 +120,11 @@ def test_side_menu_covers_the_screen_and_closes(mobile_inventory: InventoryPage)
     menu.open_button.tap()
     expect(menu.logout_link).to_be_visible()
 
+    # Firefox reports layout boxes with sub-pixel noise (412.00001 for 412), so compare within half a pixel.
     panel = page.locator(".bm-menu-wrap").bounding_box()
-    assert panel["width"] == page.viewport_size["width"], "on a phone the menu should be full width"
+    assert panel["width"] == pytest.approx(page.viewport_size["width"], abs=0.5), (
+        "on a phone the menu should be full width"
+    )
 
     page.locator("#react-burger-cross-btn").tap()
     expect(menu.logout_link).to_be_hidden()
