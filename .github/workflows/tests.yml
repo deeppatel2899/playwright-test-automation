@@ -28,15 +28,19 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      # Report uploads may fail without failing the job: the test step alone decides
+      # whether the build is red, not a dropped connection to artifact storage.
       - name: Run API tests
         run: pytest -m api --alluredir=allure-results --html=reports/api-report.html --self-contained-html
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: api-report
           path: reports/
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: allure-results-api
           path: allure-results/
@@ -65,6 +69,7 @@ jobs:
           --html=reports/ui-${{ matrix.browser }}.html --self-contained-html
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: ui-report-${{ matrix.browser }}
           path: |
@@ -72,6 +77,7 @@ jobs:
             test-results/
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: allure-results-${{ matrix.browser }}
           path: allure-results/
