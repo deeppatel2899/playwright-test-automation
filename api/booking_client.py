@@ -31,14 +31,20 @@ class BookingClient:
         encoded = base64.b64encode(f"{username}:{password}".encode()).decode()
         return {"Authorization": f"Basic {encoded}"}
 
-    def _auth_headers(self, auth: dict | None = None) -> dict:
+    def _auth_headers(self, auth: dict | None = None, if_match: str | None = None) -> dict:
         """Headers for a write call: the logged-in token cookie by default, or
-        `auth` exactly as given, so tests can send no or forged credentials."""
+        `auth` exactly as given, so tests can send no or forged credentials.
+        `if_match` adds an HTTP precondition: only write if the booking's
+        current ETag is still this one."""
         if auth is not None:
-            return auth
-        if not self._token:
+            headers = dict(auth)
+        elif not self._token:
             raise RuntimeError("Call login() before using endpoints that need auth")
-        return {"Cookie": f"token={self._token}"}
+        else:
+            headers = {"Cookie": f"token={self._token}"}
+        if if_match is not None:
+            headers["If-Match"] = if_match
+        return headers
 
     # --- bookings ---------------------------------------------------------
     def ping(self) -> APIResponse:
@@ -67,11 +73,17 @@ class BookingClient:
         """POST as application/x-www-form-urlencoded; nested keys use `a[b]` notation."""
         return self.request.post("/booking", form=fields)
 
-    def update_booking(self, booking_id: int, booking: dict, auth: dict | None = None) -> APIResponse:
-        return self.request.put(f"/booking/{booking_id}", data=booking, headers=self._auth_headers(auth))
+    def update_booking(
+        self, booking_id: int, booking: dict, auth: dict | None = None, if_match: str | None = None
+    ) -> APIResponse:
+        headers = self._auth_headers(auth, if_match)
+        return self.request.put(f"/booking/{booking_id}", data=booking, headers=headers)
 
-    def partial_update_booking(self, booking_id: int, fields: dict, auth: dict | None = None) -> APIResponse:
-        return self.request.patch(f"/booking/{booking_id}", data=fields, headers=self._auth_headers(auth))
+    def partial_update_booking(
+        self, booking_id: int, fields: dict, auth: dict | None = None, if_match: str | None = None
+    ) -> APIResponse:
+        headers = self._auth_headers(auth, if_match)
+        return self.request.patch(f"/booking/{booking_id}", data=fields, headers=headers)
 
     def partial_update_booking_form(self, booking_id: int, fields: dict) -> APIResponse:
         return self.request.patch(f"/booking/{booking_id}", form=fields, headers=self._auth_headers())
