@@ -118,8 +118,14 @@ def test_text_assets_are_served_compressed(observed_inventory):
 
 
 def test_no_asset_is_downloaded_twice(observed_inventory):
+    # Count only entries that moved bytes over the network. Firefox sometimes
+    # cancels an image request a few ms in when React re-renders the list and
+    # records it as a 0-byte entry next to the real download; cache hits are
+    # 0-byte too. Neither costs the shopper a second payload.
     names = [
-        r["name"] for r in first_party(resources(observed_inventory.page), "script", "link", "css", "img")
+        r["name"]
+        for r in first_party(resources(observed_inventory.page), "script", "link", "css", "img")
+        if r["transfer"] > 0
     ]
     duplicates = sorted({n for n in names if names.count(n) > 1})
     assert not duplicates, f"fetched more than once during login: {duplicates}"
