@@ -16,11 +16,12 @@ reacts to the change:
 * Reduced motion (SC 2.3.3): with `prefers-reduced-motion: reduce`, the menu
   must still work and should open without its slide animation.
 
-Two gaps are strict `xfail`s: both header icons almost vanish in a dark
-high-contrast theme, and the side menu still slides in for half a second when
-the user has asked for reduced motion.
+Three gaps are strict `xfail`s: both header icons almost vanish in a dark
+high-contrast theme, Firefox removes the cart icon in any high-contrast theme
+because it is a CSS background image, and the side menu still slides in for
+half a second when the user has asked for reduced motion.
 
-Forced colours are emulated by Chromium only, so those tests skip elsewhere."""
+Forced-colours tests skip in a browser that cannot emulate them."""
 
 import re
 
@@ -129,7 +130,17 @@ def test_header_icons_are_visible_without_forced_colors(inventory: InventoryPage
 
 
 @pytest.mark.parametrize("icon", HEADER_ICONS)
-def test_header_icons_are_visible_in_light_high_contrast(inventory: InventoryPage, icon):
+def test_header_icons_are_visible_in_light_high_contrast(
+    inventory: InventoryPage, icon, browser_name, request
+):
+    if icon == "cart" and browser_name == "firefox":
+        request.applymarker(
+            pytest.mark.xfail(
+                reason="Known defect: the cart icon is a CSS background image, which Firefox "
+                "removes in forced-colours mode, so the cart link shows nothing at all",
+                strict=True,
+            )
+        )
     emulate_forced_colors(inventory.page, "light")
 
     assert icon_contrast(inventory.page.locator(HEADER_ICONS[icon])) >= MIN_ICON_CONTRAST

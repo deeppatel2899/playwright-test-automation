@@ -15,6 +15,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 import config
+from network import is_first_party
 from pages import InventoryPage, LoginPage
 
 # Collects Web Vitals from the first paint on. Buffered observers also replay
@@ -117,17 +118,29 @@ def test_text_assets_are_served_compressed(observed_inventory):
     assert not uncompressed, f"served without effective compression: {uncompressed}"
 
 
-def test_no_asset_is_downloaded_twice(observed_inventory):
-    # Count only entries that moved bytes over the network. Firefox sometimes
-    # cancels an image request a few ms in when React re-renders the list and
-    # records it as a 0-byte entry next to the real download; cache hits are
-    # 0-byte too. Neither costs the shopper a second payload.
-    names = [
-        r["name"]
-        for r in first_party(resources(observed_inventory.page), "script", "link", "css", "img")
-        if r["transfer"] > 0
-    ]
-    duplicates = sorted({n for n in names if names.count(n) > 1})
+@pytest.fixture
+def completed_downloads(page: Page) -> list[str]:
+    """URLs of first-party scripts, stylesheets and images whose download finished.
+
+    Counted from network events rather than Resource Timing: when React
+    re-renders the product list, Firefox cancels the first request for some
+    images and records it in Resource Timing with a non-zero transfer size, next
+    to the real download. Playwright reports that cancelled request as failed,
+    so only downloads that actually completed reach this list."""
+    urls: list[str] = []
+
+    def record(request):
+        if is_first_party(request.url) and request.resource_type in {"script", "stylesheet", "image"}:
+            urls.append(request.url)
+
+    page.on("requestfinished", record)
+    return urls
+
+
+# completed_downloads is listed first so it is listening before the login page opens.
+def test_no_asset_is_downloaded_twice(completed_downloads, observed_inventory):
+    assert completed_downloads, "expected first-party assets to be downloaded"
+    duplicates = sorted({url for url in completed_downloads if completed_downloads.count(url) > 1})
     assert not duplicates, f"fetched more than once during login: {duplicates}"
 
 
