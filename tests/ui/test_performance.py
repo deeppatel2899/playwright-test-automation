@@ -126,12 +126,20 @@ def completed_downloads(page: Page) -> list[str]:
     re-renders the product list, Firefox cancels the first request for some
     images and records it in Resource Timing with a non-zero transfer size, next
     to the real download. Playwright reports that cancelled request as failed,
-    so only downloads that actually completed reach this list."""
+    so only downloads that actually completed reach this list.
+
+    Under load Firefox can also re-issue an image it already has in memory: it
+    finishes with status 200 but `requestStart` of -1, because nothing was sent
+    over the network. Those requests are skipped, since they are not a second
+    download."""
     urls: list[str] = []
 
     def record(request):
-        if is_first_party(request.url) and request.resource_type in {"script", "stylesheet", "image"}:
-            urls.append(request.url)
+        if not is_first_party(request.url) or request.resource_type not in {"script", "stylesheet", "image"}:
+            return
+        if request.timing["requestStart"] < 0:
+            return
+        urls.append(request.url)
 
     page.on("requestfinished", record)
     return urls
