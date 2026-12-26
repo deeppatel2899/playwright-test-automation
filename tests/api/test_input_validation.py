@@ -12,28 +12,13 @@ Two groups live here:
   validating, and the reason string documents what it does instead.
 
 Every booking a test creates is deleted afterwards, even when it was accepted
-by mistake, so the shared public API is not left full of junk records."""
+by mistake (the `create` fixture in conftest.py), so the shared public API is
+not left full of junk records."""
 
 import pytest
 from playwright.sync_api import APIRequestContext
 
 from api import BookingClient
-
-
-@pytest.fixture
-def create(client: BookingClient):
-    """Create bookings through the client and delete whatever was accepted."""
-    created: list[int] = []
-
-    def _create(payload: dict):
-        response = client.create_booking(payload)
-        if response.ok:
-            created.append(response.json()["bookingid"])
-        return response
-
-    yield _create
-    for booking_id in created:
-        client.delete_booking(booking_id)
 
 
 def with_dates(payload: dict, checkin: str, checkout: str) -> dict:

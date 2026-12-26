@@ -48,3 +48,19 @@ def booking(client: BookingClient, booking_payload: dict):
     booking_id = response.json()["bookingid"]
     yield booking_id
     client.delete_booking(booking_id)
+
+
+@pytest.fixture
+def create(client: BookingClient):
+    """Create bookings through the client and delete whatever was accepted."""
+    created: list[int] = []
+
+    def _create(payload: dict):
+        response = client.create_booking(payload)
+        if response.ok:
+            created.append(response.json()["bookingid"])
+        return response
+
+    yield _create
+    for booking_id in created:
+        client.delete_booking(booking_id)
