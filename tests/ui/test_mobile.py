@@ -98,7 +98,8 @@ def test_purchase_by_touch(mobile_inventory: InventoryPage):
 
     mobile_inventory.cart_link.tap()
     cart = CartPage(mobile_inventory.page)
-    assert cart.names() == [PRODUCT]
+    expect(cart.page).to_have_url(re.compile(r"/cart\.html$"))
+    expect(cart.item_names).to_have_text([PRODUCT])
     cart.checkout_button.tap()
 
     checkout = CheckoutPage(cart.page)
