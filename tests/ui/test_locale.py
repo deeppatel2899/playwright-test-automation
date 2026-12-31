@@ -53,14 +53,27 @@ INTERNATIONAL_CUSTOMERS = {
     "arabic": ("ليلى", "حداد", "11511"),
 }
 
-# 11:00 UTC on 31 December is already 01:00 on 1 January in Kiritimati
-# (UTC+14) and still 00:00 on 31 December in Pago Pago (UTC-11).
-NEW_YEARS_EVE_UTC = dt.datetime(2026, 12, 31, 11, 0, tzinfo=dt.UTC)
+
+def upcoming_new_years_eve() -> dt.datetime:
+    """11:00 UTC on the next 31 December, which is already 01:00 on 1 January in
+    Kiritimati (UTC+14) and still 00:00 on 31 December in Pago Pago (UTC-11).
+
+    The pinned instant must lie in the future: the store's session cookie
+    expires a few minutes after the page's clock, and the browser drops a
+    cookie whose expiry is already past in real time, so a fixed date stops
+    every login once that date has gone by."""
+    now = dt.datetime.now(dt.UTC)
+    eve = dt.datetime(now.year, 12, 31, 11, 0, tzinfo=dt.UTC)
+    return eve if eve > now else eve.replace(year=now.year + 1)
+
+
+NEW_YEARS_EVE_UTC = upcoming_new_years_eve()
 
 # Any fixed instant works for checking the zone took effect; midsummer keeps
 # the offsets of zones with daylight saving distinct from their winter ones.
 PROBE_INSTANT_MS = int(dt.datetime(2026, 7, 1, tzinfo=dt.UTC).timestamp() * 1000)
-DATE_LINE = [("Pacific/Kiritimati", 2027), ("UTC", 2026), ("Pacific/Pago_Pago", 2026)]
+_EVE_YEAR = NEW_YEARS_EVE_UTC.year
+DATE_LINE = [("Pacific/Kiritimati", _EVE_YEAR + 1), ("UTC", _EVE_YEAR), ("Pacific/Pago_Pago", _EVE_YEAR)]
 
 
 def log_in(page: Page) -> InventoryPage:
