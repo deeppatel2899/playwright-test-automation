@@ -95,7 +95,17 @@ def test_page_recovers_when_the_connection_returns(inventory: InventoryPage):
     with offline(page), pytest.raises(Error, match="ERR_INTERNET_DISCONNECTED|NS_ERROR_OFFLINE"):
         page.reload()
 
-    page.goto(config.UI_BASE_URL + InventoryPage.path)
+    url = config.UI_BASE_URL + InventoryPage.path
+    try:
+        page.goto(url)
+    except Error as exc:
+        # Firefox's network-error page retries the failed URL by itself as soon as
+        # the connection returns, and that load can supersede ours. It is the same
+        # page either way, so wait for it instead of failing the test.
+        if "interrupted by another navigation" not in str(exc):
+            raise
+        page.wait_for_load_state()
+    expect(page).to_have_url(url)
     expect(inventory.title).to_have_text("Products")
     expect(inventory.cart_badge).to_have_text("1")
 
